@@ -291,6 +291,9 @@ private void startGlobalUpdateTask() {
          if (pos <= 0) {
              pos = 1;
          }
+         if (pos >= 11) {
+             return "§f§l" + pos;
+         }
          return (switch (pos) {
              case 1 -> {
                  positionText = this.plugin.getDirectTranslation("duel_position_1st", langCode);
