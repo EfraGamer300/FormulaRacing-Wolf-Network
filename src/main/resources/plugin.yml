@@ -70,6 +70,9 @@ commands:
     description: Teleporta para o spawn (remove o barco antes).
     usage: /spawn
     aliases: [frspawn, lobby]
+  setspawn:
+    description: Define o spawn na sua posição atual.
+    usage: /setspawn
   timetrialrandom:
     description: Entra em uma timetrial aleatória.
     usage: /timetrialrandom
