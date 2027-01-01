@@ -1794,7 +1794,7 @@ public class DatabaseManager {
     /**
      * Salva pit stop entry region para uma pista
      */
-    
+
     /* ==================== Repository Facade Delegates ==================== */
 
     // ---- DrsRepository ----
