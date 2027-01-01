@@ -297,11 +297,11 @@ private void startGlobalUpdateTask() {
          return (switch (pos) {
              case 1 -> {
                  positionText = this.plugin.getDirectTranslation("duel_position_1st", langCode);
-                 yield "\u00a7a\u00a7l";
+                 yield "\u00a7e\u00a7l";
              }
              case 2 -> {
                  positionText = this.plugin.getDirectTranslation("duel_position_2nd", langCode);
-                 yield "\u00a7e\u00a7l";
+                 yield "\u00a7a\u00a7l";
              }
              case 3 -> {
                  positionText = this.plugin.getDirectTranslation("duel_position_3rd", langCode);

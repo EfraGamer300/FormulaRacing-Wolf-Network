@@ -173,11 +173,11 @@ public class ScoreboardDuelsTimeUtils {
         return switch (pos) {
             case 1 -> {
                 positionText = this.plugin.getDirectTranslation("duel_position_1st", langCode);
-                yield "§a§l" + positionText;
+                yield "§e§l" + positionText;
             }
             case 2 -> {
                 positionText = this.plugin.getDirectTranslation("duel_position_2nd", langCode);
-                yield "§e§l" + positionText;
+                yield "§a§l" + positionText;
             }
             case 3 -> {
                 positionText = this.plugin.getDirectTranslation("duel_position_3rd", langCode);
