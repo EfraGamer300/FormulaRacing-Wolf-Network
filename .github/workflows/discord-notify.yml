@@ -1,0 +1,111 @@
+name: Discord Notify
+
+on:
+  release:
+    types: [published]
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enviar notificação para o Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_AUTHOR: ${{ github.event.release.author.login }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
+            echo "::warning::Secret DISCORD_WEBHOOK_URL não configurado; notificação ignorada."
+            exit 0
+          fi
+
+          case "$EVENT_NAME" in
+            release)
+              COLOR=5763719          # verde
+              PREFIX="🚀 Release: "
+              TITLE="${RELEASE_NAME:-$RELEASE_TAG}"
+              URL="$RELEASE_URL"
+              BODY="$RELEASE_BODY"
+              AUTHOR="$RELEASE_AUTHOR"
+              ;;
+            issues)
+              COLOR=15158332         # vermelho
+              PREFIX="🐛 Issue: "
+              TITLE="$ISSUE_TITLE"
+              URL="$ISSUE_URL"
+              BODY="$ISSUE_BODY"
+              AUTHOR="$ISSUE_AUTHOR"
+              ;;
+            pull_request)
+              COLOR=3447003          # azul
+              PREFIX="🔀 PR: "
+              TITLE="$PR_TITLE"
+              URL="$PR_URL"
+              BODY="$PR_BODY"
+              AUTHOR="$PR_AUTHOR"
+              ;;
+            *)
+              echo "Evento não suportado: $EVENT_NAME"
+              exit 0
+              ;;
+          esac
+
+          PAYLOAD=$(jq -n \
+            --arg prefix "$PREFIX" \
+            --arg title "$TITLE" \
+            --arg url "$URL" \
+            --arg body "$BODY" \
+            --arg repo "$REPO" \
+            --arg author "$AUTHOR" \
+            --argjson color "$COLOR" \
+            '
+            def clip($n): if length > $n then .[0:($n - 1)] + "…" else . end;
+
+            ($prefix + $title | clip(250)) as $full_title |
+            ($body | gsub("\\s+"; " ") | ltrimstr(" ") | rtrimstr(" ")) as $clean |
+            (if ($clean | test("\\S")) and $clean != "null"
+             then ($clean | clip(350))
+             else "Sem descrição."
+             end) as $summary |
+
+            {
+              username: "GitHub",
+              embeds: [{
+                title: $full_title,
+                url: $url,
+                description: $summary,
+                color: $color,
+                fields: [
+                  { name: "Repositório", value: $repo, inline: true },
+                  { name: "Autor", value: $author, inline: true }
+                ],
+                footer: { text: "GitHub Actions" },
+                timestamp: (now | todate)
+              }]
+            }')
+
+          curl --fail-with-body -sS -X POST \
+            -H "Content-Type: application/json" \
+            --data "$PAYLOAD" \
+            "$DISCORD_WEBHOOK_URL"
