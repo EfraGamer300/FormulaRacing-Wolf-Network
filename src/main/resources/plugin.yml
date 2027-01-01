@@ -23,6 +23,10 @@ commands:
     description: Dá um barco ao jogador
     usage: /boat
     aliases: [b]
+  boattype:
+    description: Define o tipo de barco do jogador por numero
+    usage: /boattype <numero>
+    aliases: [bt]
   cam:
     description: Dá um barco ao jogador
     usage: /cam

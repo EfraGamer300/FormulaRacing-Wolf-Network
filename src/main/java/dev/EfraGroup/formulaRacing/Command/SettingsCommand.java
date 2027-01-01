@@ -76,6 +76,13 @@ public class SettingsCommand extends BaseCommand {
             (new BoatSelectGui(this.databaseManager, this.plugin)).show(player);
         } else {
             Integer id = (Integer)BOAT_MAP.get(boatName.toLowerCase());
+            if (id == null) {
+                try {
+                    id = Integer.parseInt(boatName);
+                } catch (NumberFormatException ignored) {
+                    id = null;
+                }
+            }
             if (id != null) {
                 this.databaseManager.setPlayerBoatType(player.getUniqueId(), id);
             }

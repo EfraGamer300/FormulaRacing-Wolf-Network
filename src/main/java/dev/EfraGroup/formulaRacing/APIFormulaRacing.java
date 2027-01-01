@@ -13,11 +13,16 @@ import dev.EfraGroup.formulaRacing.Utils.SchedulerHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Boat;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -108,7 +113,13 @@ public class APIFormulaRacing {
         if (checkground && !player.isOnGround() && !recovered) {
             player.sendMessage("§cYou must be on the ground to execute this command.");
         } else {
-            EntityType boatType = this.getPlayerBoatType(uuid);
+            int boatId = this.databaseManager.getPlayerBoatType(uuid);
+            EntityType boatType;
+            if (boatId > 10) {
+                boatType = EntityType.OAK_BOAT;
+            } else {
+                boatType = this.getPlayerBoatType(uuid);
+            }
             Boat boat = null;
 
             try {
@@ -137,6 +148,9 @@ public class APIFormulaRacing {
                 }
 
                 boat.addPassenger(player);
+                if (boatId > 10) {
+                    this.attachCustomBoatVisual(boat, boatId);
+                }
                 playerBoats.put(uuid, boat);
                 if (player.getGameMode() == GameMode.SPECTATOR) {
                     player.setGameMode(GameMode.ADVENTURE);
@@ -227,6 +241,55 @@ public class APIFormulaRacing {
         });
     }
 
+    /**
+     * Attaches the custom boat visual (an invisible villager holding a leather
+     * horse armor item with custom_model_data) to an oak boat when the player's
+     * chosen boat id is greater than 10. No-op for ids <= 10.
+     */
+    public void attachCustomBoatVisual(Boat boat, int boatId) {
+        if (boat == null || boatId <= 10) return;
+        int cmd = boatId - 10;
+        Location loc = boat.getLocation();
+        try {
+            Villager villager = (Villager) loc.getWorld().spawnEntity(loc, EntityType.VILLAGER);
+            villager.setSilent(true);
+            villager.setInvulnerable(true);
+            villager.setAI(false);
+            villager.setCanPickupItems(false);
+            try {
+                villager.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, Integer.MAX_VALUE, 1, false, false));
+            } catch (Exception ignored) {}
+            ItemStack item = new ItemStack(Material.LEATHER_HORSE_ARMOR);
+            try {
+                item.editMeta(meta -> {
+                    if (meta instanceof org.bukkit.inventory.meta.LeatherArmorMeta lam) {
+                        lam.setColor(org.bukkit.Color.fromRGB(8991416));
+                    }
+                    org.bukkit.inventory.meta.components.CustomModelDataComponent comp =
+                        meta.getCustomModelDataComponent();
+                    if (comp == null) {
+                        Bukkit.getLogger().severe("[FormulaRacing] getCustomModelDataComponent() returned null");
+                        return;
+                    }
+                    java.util.List<Float> floats = new java.util.ArrayList<>();
+                    floats.add((float) cmd);
+                    comp.setFloats(floats);
+                    meta.setCustomModelDataComponent(comp);
+                });
+                Bukkit.getLogger().info("[FormulaRacing] attachCustom item=" + item);
+            } catch (Exception e) {
+                Bukkit.getLogger().severe("[FormulaRacing] attachCustom FAILED: " + e);
+                e.printStackTrace();
+            }
+            if (villager.getEquipment() != null) {
+                villager.getEquipment().setItemInMainHand(item);
+            }
+            boat.addPassenger(villager);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public void deleteBoat(Entity boat) {
         if (!(boat instanceof Boat)) return;
         // Use location-based scheduler so the task runs even if the boat's
@@ -237,11 +300,14 @@ public class APIFormulaRacing {
             playerBoats.values().remove(boat);
 
             if (!boat.getPassengers().isEmpty()) {
-                Entity passenger = boat.getPassengers().getFirst();
-                if (passenger instanceof Player p) {
-                    FormulaRacing fr = (FormulaRacing) this.plugin;
-                    if (fr.getLightningRodListener() != null) {
-                        fr.getLightningRodListener().removeRodForPlayer(p.getUniqueId());
+                for (Entity passenger : new ArrayList<>(boat.getPassengers())) {
+                    if (passenger instanceof Villager v) {
+                        if (v.isValid()) v.remove();
+                    } else if (passenger instanceof Player p) {
+                        FormulaRacing fr = (FormulaRacing) this.plugin;
+                        if (fr.getLightningRodListener() != null) {
+                            fr.getLightningRodListener().removeRodForPlayer(p.getUniqueId());
+                        }
                     }
                 }
             }
@@ -277,11 +343,14 @@ public class APIFormulaRacing {
             playerBoats.values().remove(boat);
 
             if (!boat.getPassengers().isEmpty()) {
-                Entity passenger = boat.getPassengers().getFirst();
-                if (passenger instanceof Player p) {
-                    FormulaRacing fr = (FormulaRacing) this.plugin;
-                    if (fr.getLightningRodListener() != null) {
-                        fr.getLightningRodListener().removeRodForPlayer(p.getUniqueId());
+                for (Entity passenger : new ArrayList<>(boat.getPassengers())) {
+                    if (passenger instanceof Villager v) {
+                        if (v.isValid()) v.remove();
+                    } else if (passenger instanceof Player p) {
+                        FormulaRacing fr = (FormulaRacing) this.plugin;
+                        if (fr.getLightningRodListener() != null) {
+                            fr.getLightningRodListener().removeRodForPlayer(p.getUniqueId());
+                        }
                     }
                 }
             }

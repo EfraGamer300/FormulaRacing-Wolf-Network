@@ -565,6 +565,7 @@ SchedulerHelper.runTaskFor(this.plugin, p1, () -> {
                 Boat boat = (Boat)baseLoc.getWorld().spawnEntity(baseLoc, EntityType.OAK_BOAT);
                 stand.addPassenger(boat);
                 boat.addPassenger(player);
+                this.plugin.getAPI().attachCustomBoatVisual(boat, this.plugin.getDatabaseManager().getPlayerBoatType(player.getUniqueId()));
                 player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.5F, 1.5F);
             });
         });
@@ -733,6 +734,7 @@ SchedulerHelper.runTaskFor(this.plugin, p1, () -> {
 
                                             Boat newBoat = (Boat) spawnLoc.getWorld().spawnEntity(boatLoc, getEntityTypeFromBoatType(finalWoodType));
                                             newBoat.addPassenger(player);
+                                            this.plugin.getAPI().attachCustomBoatVisual(newBoat, this.plugin.getDatabaseManager().getPlayerBoatType(player.getUniqueId()));
 
                                     plugin.getDebugManager().logDuelSystem("[LAP RESET] Spawned new boat (" + finalWoodType + ") for " +
                                             player.getName() + " on lap " + finalNewLap);

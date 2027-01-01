@@ -893,6 +893,7 @@ public final class FormulaRacing extends JavaPlugin implements Listener {
         try {
             this.commandManager.registerCommand(new AdminCommand(this));
             this.commandManager.registerCommand(new BoatCommand(api));
+            this.commandManager.registerCommand(new BoatTypeCommand(this));
             this.commandManager.registerCommand(new LonelyCommand(this));
             this.commandManager.registerCommand(
                 new CamCommand(this, this.tvCameraController, this.tvCameraListener)
